@@ -1,0 +1,11 @@
+{
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/aulas", "destination": "/aulas.html" },
+    { "source": "/aulas/", "destination": "/aulas.html" },
+    { "source": "/aulas/kit.css", "destination": "/kit.css" },
+    { "source": "/aulas/kit.js", "destination": "/kit.js" },
+    { "source": "/aulas/l/:f", "destination": "/l_:f" },
+    { "source": "/l/:f", "destination": "/l_:f" }
+  ]
+}

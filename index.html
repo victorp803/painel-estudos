@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de estudos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, de trabalho; painel que você abre todo dia e sabe em 2 segundos o que fazer
+   IDEA: mapa de metrô; cada trilha é uma linha, cada fase uma estação, abas são as linhas
+   PICTURE: mapa das duas linhas no topo + cartão "continue de onde parou" + medidor da semana
+   COLOUR/TYPE: verde profundo no topo, coral = IA, verde-lima = Dados; Inter Tight + Inter
+   LAYOUT: topo fixo com mapa, abas (Visão geral, IA, Dados, Plano), conteúdo de cada aba */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0b100e);--surf:light-dark(#fff,#131a17);--ink:light-dark(#10131a,#e6ece8);--mut:light-dark(#56615c,#98a69f);--rule:light-dark(#dfe6e2,#24302b);--hero:light-dark(#00463c,#062a23);--ia:light-dark(#d4452f,#ff7a64);--da:light-dark(#1d7a3f,#9fdc6a);--iaH:#ff6f59;--daH:#d6f59b;--iaS:light-dark(#fde9e5,#3a1b16);--en:light-dark(#1f5fa8,#8cc8ff);--enH:#9fd4ff;--enS:light-dark(#e6effa,#16223a);--ms:light-dark(#9a6200,#ffc857);--msH:#ffc857;--msS:light-dark(#fdf1d8,#2e2410);--daS:light-dark(#e3f3e6,#1a2c15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{background:var(--hero);color:#fff;padding:clamp(22px,3.4vw,40px) 0 clamp(20px,3vw,32px)}
+.top{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between}
+.hero h1{font-size:clamp(28px,4.4vw,44px)}
+.hero p.sub{color:#cfe3da;margin:8px 0 0;max-width:56ch}
+.kpis{display:flex;gap:26px;flex-wrap:wrap}
+.kpi b{display:block;font:700 clamp(28px,3.6vw,38px)/1 "Inter Tight",sans-serif;color:var(--c)}
+.kpi span{font-size:13px;color:#cfe3da;white-space:nowrap}
+.lines{margin-top:clamp(20px,3vw,32px);display:grid;gap:22px}
+.line{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.ln{font:700 15px "Inter Tight",sans-serif;color:var(--c);padding-top:2px}
+.st{list-style:none;margin:0;padding:0;display:flex;position:relative}
+.st::before,.st::after{content:"";position:absolute;left:12px;top:9px;height:6px;border-radius:3px;background:var(--c)}
+.st::before{right:12px;opacity:.3}.st::after{width:calc((100% - 24px) * var(--w));transition:width .5s}
+.st li{flex:1;position:relative;z-index:1}.st li:last-child{flex:0 0 auto}
+.st a{display:inline-flex;flex-direction:column;gap:6px;text-decoration:none;min-height:44px;border-radius:6px}
+.st i{width:24px;height:24px;border-radius:50%;border:4px solid var(--c);background:conic-gradient(var(--c) var(--p),var(--hero) 0);transition:transform .2s}
+.st a:hover i{transform:scale(1.15)}
+.st a.cur i{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent)}
+.st small{font-size:13px;line-height:1.25;color:#e7f1ec;max-width:9em;padding-right:6px}
+.tabs{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.tabs .wrap{display:flex;align-items:center;gap:4px}
+.tl{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.tl a{flex:none;text-decoration:none;font-weight:600;font-size:15px;padding:14px 12px;border-bottom:3px solid transparent;color:var(--mut);display:flex;gap:8px;align-items:center}
+.tl a[aria-current=page]{color:var(--ink);border-color:var(--ink)}
+.tl a .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tl a em{font-style:normal;font-size:12px;font-weight:500;color:var(--mut)}
+#save{font-size:12px;color:var(--mut);white-space:nowrap;padding-left:8px}
+main{padding:clamp(22px,3vw,36px) 0 60px}
+.view{display:none}.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+.card{background:var(--surf);border:1px solid var(--rule);border-radius:16px;padding:clamp(18px,2.4vw,26px)}
+.card h2{font-size:22px;margin-bottom:4px}
+.lbl{font-size:13px;font-weight:600;color:var(--mut)}
+.cont{display:grid;gap:12px;margin-top:14px}
+.nx{border-radius:12px;padding:16px 18px;background:var(--s);border-left:5px solid var(--c)}
+.nx .lbl{color:var(--c)}
+.nx p{margin:4px 0 12px;font-size:17px;font-weight:600;line-height:1.35}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--surf);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--c,var(--ink));color:#fff;border-color:transparent}
+:root:not([data-theme=light]) .btn.pri{color:light-dark(#fff,#0b100e)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wk{margin-top:14px}
+.big{font:700 clamp(34px,5vw,48px)/1 "Inter Tight",sans-serif}
+.big small{font:500 15px Inter;color:var(--mut);margin-left:6px}
+.meter{position:relative;height:14px;border-radius:7px;background:var(--rule);margin:14px 0 6px;overflow:visible}
+.meter span{display:block;height:100%;border-radius:7px;background:var(--hero);transition:width .4s}
+:root:not([data-theme=light]) .meter span{background:light-dark(var(--hero),var(--daH))}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);left:71.43%}
+.mk{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.mk span:nth-child(2){position:relative;left:21%}
+.hist{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:90px;margin-top:18px;position:relative}
+.hist div{display:flex;flex-direction:column;justify-content:end;height:100%;gap:4px;text-align:center}
+.hist b{display:block;border-radius:4px 4px 0 0;background:var(--rule);min-height:3px}
+.hist b.cur{background:var(--mut)}.hist b.ok{background:var(--hero)}
+:root:not([data-theme=light]) .hist b.ok{background:light-dark(var(--hero),var(--daH))}
+.hist small{font-size:11px;color:var(--mut);white-space:nowrap}
+.streak{font-size:14px;color:var(--mut);margin-top:10px}
+.phl{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.phl a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;text-decoration:none;padding:8px 4px;border-radius:8px}
+.phl a:hover{background:var(--bg)}
+.mini{width:42px;height:6px;border-radius:3px;background:var(--rule);overflow:hidden}.mini span{display:block;height:100%;background:var(--c)}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap;background:var(--rule);color:var(--mut)}
+.chip.go{background:var(--s);color:var(--c)}.chip.ok{background:var(--c);color:#fff}
+:root:not([data-theme=light]) .chip.ok{color:light-dark(#fff,#0b100e)}
+.thead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.thead h2{font-size:clamp(26px,3.4vw,36px)}
+.thead p{color:var(--mut);max-width:64ch;margin:6px 0 0}
+.ph{background:var(--surf);border:1px solid var(--rule);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:border-color .2s}
+.ph[open]{border-color:color-mix(in srgb,var(--c) 45%,var(--rule))}
+.ph>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:16px 20px}
+.ph>summary::-webkit-details-marker{display:none}
+.num{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 16px "Inter Tight",Inter,sans-serif;color:var(--c);background:var(--s)}
+.num.ok{background:var(--c);color:#fff}
+:root:not([data-theme=light]) .num.ok{color:light-dark(#fff,#0b100e)}
+.ph h3{font-size:20px}
+.meta{font-size:14px;color:var(--mut)}
+.rt{display:flex;flex-direction:column;align-items:end;gap:6px}
+.cnt{font:600 14px Inter;color:var(--mut)}
+.bar2{grid-column:1/-1;height:4px;border-radius:2px;background:var(--rule);overflow:hidden}
+.bar2 span{display:block;height:100%;background:var(--c);transition:width .3s}
+.body{padding:4px 20px 22px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.goal{grid-column:1/-1;margin:0;font-size:16px}
+.aula{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:-10px}
+.pre{grid-column:1/-1;margin:-14px 0 0;font-size:14px;padding:8px 12px;border-radius:8px;background:var(--bg);color:var(--mut)}
+.tk{display:flex;gap:12px;align-items:flex-start;padding:11px 8px;margin:0 -8px;border-radius:8px;cursor:pointer;min-height:44px}
+.tk:hover{background:var(--bg)}
+.tk+.tk{border-top:1px solid var(--rule)}
+.tk input,.pj input{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--mut);border-radius:6px;flex:none;cursor:pointer;display:grid;place-content:center;transition:background .15s,border-color .15s}
+.tk input:checked,.pj input:checked{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--c)}
+.tk input:checked+span{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+.hide .tk:has(input:checked){display:none}
+.credit{font-size:14px;color:var(--mut);margin:8px 0 0}.credit a{color:var(--c)}
+.side h4{font:600 13px Inter;margin:0 0 8px;color:var(--mut)}
+.side ul{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:6px}
+.side li a{display:flex;gap:8px;align-items:baseline;text-decoration:none;font-size:15px}
+.side li a::after{content:"↗";font-size:12px;color:var(--mut)}
+.side li a:hover{text-decoration:underline}
+.proj{border-radius:12px;padding:14px 16px;background:var(--s)}
+.proj p{margin:0 0 10px;font-size:15px}
+.pj{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
+.gantt{overflow-x:auto;margin-top:16px}
+.gt{display:grid;grid-template-columns:170px repeat(9,minmax(52px,1fr));min-width:640px;font-size:13px}
+.gt .h{color:var(--mut);font-weight:600;padding:0 0 8px;border-bottom:1px solid var(--rule);text-align:center}
+.gt .n{padding:9px 10px 9px 0;font-weight:500;border-bottom:1px solid var(--rule);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt .c{border-bottom:1px solid var(--rule);border-left:1px dashed var(--rule);position:relative}
+.gt .bar{position:absolute;z-index:1;top:9px;bottom:9px;border-radius:6px;background:var(--c);opacity:.9}
+.gt .bar.done{opacity:1;background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgb(255 255 255/.25) 6px 12px)}
+.tips{margin:22px 0 0;padding-left:22px;max-width:72ch}.tips li{margin:8px 0}
+.danger{margin-top:28px;padding-top:18px;border-top:1px solid var(--rule)}
+#toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:22px;transform:translateY(140px);background:var(--ink);color:var(--bg);padding:12px 16px 12px 18px;border-radius:12px;display:flex;gap:14px;align-items:center;font-size:15px;box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .3s;z-index:20;}
+#toast.on{transform:none}
+#toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:36px}
+:focus-visible{outline:3px solid var(--ia);outline-offset:2px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.many small .w{display:none}.line{grid-template-columns:minmax(0,1fr);gap:8px}.st small{font-size:12px;max-width:6.5em}.ph>summary{padding:14px;gap:6px 12px}.body{padding:0 14px 18px}.ph h3{font-size:17px}.num{width:36px;height:36px}.rt .chip{display:none}.kpis{gap:18px}#save{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script id="st" type="application/json" data-k>{"done":{}}</script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div class="top"><div><h1>Roadmap de IA e Dados</h1><p class="sub">Do básico ao intermediário, no ritmo de 5 a 7 horas por semana.</p></div><div class="kpis" id="kpis"></div></div>
+<div class="lines" id="map"></div>
+</div></header>
+<nav class="tabs" aria-label="Seções"><div class="wrap"><div class="tl" id="tabs"></div><span id="save" aria-live="polite"></span></div></nav>
+<main><div class="wrap">
+<section class="view" id="v-geral">
+<div class="grid">
+<div class="card"><h2>Continue de onde parou</h2><p class="lbl">O próximo tópico de cada linha. Marque quando terminar.</p><div class="cont" id="cont"></div></div>
+<div class="card"><h2>Sua semana</h2><p class="lbl">Registre o tempo de estudo. Meta: 5 a 7 horas.</p><div class="wk" id="week"></div></div>
+<div class="card" style="grid-column:1/-1"><h2>Todas as fases</h2><div class="grid" id="allph" style="margin-top:4px"></div></div>
+</div>
+</section>
+<section class="view" id="v-ia"></section>
+<section class="view" id="v-dados"></section>
+<section class="view" id="v-eng"></section>
+<section class="view" id="v-ms"></section>
+<section class="view" id="v-plano">
+<div class="thead"><div><h2>Plano de 9 meses</h2><p>Para 5 a 7 horas por semana, por exemplo 1 hora por dia útil e mais 1 ou 2 no fim de semana. As barras listradas são fases que você já concluiu.</p></div></div>
+<div class="card"><div class="gantt"><div class="gt" id="gantt"></div></div>
+<ol class="tips">
+<li><b>Meses 1–3:</b> fundamentos e prompts de IA em paralelo com fundamentos de dados e SQL. Prompt bom ajuda você a estudar todo o resto.</li>
+<li><b>Meses 3–5:</b> Python. É o pré-requisito da Engenharia de IA, então vale fazer antes dela.</li>
+<li><b>Meses 5–7:</b> Engenharia de IA junto com Power BI.</li>
+<li><b>Meses 7–9:</b> Agentes e IA para dados, as duas linhas se encontrando.</li>
+<li><b>Curso de Agentes (Microsoft):</b> a prática das fases de Engenharia de IA e Agentes, do mês 5 ao 9. Os padrões do curso substituem parte dos exercícios da Linha IA, então não some as horas das duas.</li>
+<li><b>Linha Engenharia de IA:</b> trilha de aprofundamento. As etapas 00 a 05 acompanham a Linha IA a partir do mês 5; as etapas 06 a 10 ficam para depois dos 9 meses.</li>
+<li>Feche cada fase com o miniprojeto antes de avançar. Projeto pronto vale mais que curso concluído, e vira portfólio.</li>
+</ol>
+<div class="danger"><p class="lbl">Quer começar do zero? Isso desmarca todos os tópicos e projetos (as horas registradas ficam).</p><button class="btn" id="reset">Recomeçar progresso</button></div>
+</div>
+</section>
+</div></main>
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button id="tbtn" hidden></button></div>
+<script data-k>
+{
+const pristine=document.documentElement.cloneNode(true);
+const T=[
+{id:'ia',name:'IA',full:'Linha IA',color:'var(--ia)',hc:'var(--iaH)',soft:'var(--iaS)',intro:'Do entendimento de como um modelo de linguagem funciona até projetar agentes com ferramentas. Engenharia de prompt é a base de tudo; agentes são o ponto de chegada do intermediário.',phases:[
+{s:'Fundamentos',t:'Fundamentos de IA e LLMs',lv:'Básico',wk:'3 semanas',m:[1,2],goal:'Entender o que um modelo de linguagem faz, e o que não faz, antes de tentar otimizá-lo.',k:['IA, machine learning, deep learning e IA generativa: as diferenças','Como um LLM funciona: tokens, previsão do próximo token, treinamento x inferência','Janela de contexto, temperatura e por que modelos alucinam','Panorama de modelos: Claude, GPT, Gemini e abertos (Llama, Mistral, Qwen)','Multimodalidade: texto, imagem, áudio e arquivos','Privacidade, limites e uso responsável'],r:[['3Blue1Brown: série sobre redes neurais','https://www.3blue1brown.com/topics/neural-networks'],['Andrej Karpathy: Intro to Large Language Models','https://www.youtube.com/watch?v=zjkBMFhNj_g'],['Hugging Face: LLM Course','https://huggingface.co/learn/llm-course']],p:'Rode a mesma tarefa real (por exemplo, um briefing de cliente) em 3 modelos diferentes e anote onde cada um acerta e erra.'},
+{s:'Prompts',t:'Engenharia de prompt',lv:'Básico → Intermediário',wk:'4–5 semanas',m:[2,3],goal:'Escrever instruções que dão o mesmo bom resultado de forma repetível, e saber testar isso.',k:['Anatomia de um bom prompt: papel, contexto, tarefa, restrições e formato de saída','Clareza e especificidade: critérios de sucesso e exemplos do que você não quer','Few-shot: ensinar pelo exemplo','Estruturar com tags XML e delimitadores','Dar espaço para o modelo raciocinar antes de responder','Encadeamento de prompts e prompts de sistema','Iterar com um conjunto de testes, não no achismo'],r:[['Anthropic: guia de engenharia de prompt','https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview'],['Anthropic: tutorial interativo de prompts','https://github.com/anthropics/prompt-eng-interactive-tutorial'],['Learn Prompting','https://learnprompting.org']],p:'Monte uma biblioteca de 10 prompts reutilizáveis para o seu trabalho (briefing, legenda, copy de landing page), cada um testado com 3 entradas diferentes.'},
+{s:'Engenharia de IA',t:'Engenharia de IA',lv:'Intermediário',wk:'6–7 semanas',m:[5,7],pre:'Antes desta fase: Python básico (Linha Dados, fase 3).',goal:'Sair do chat e construir aplicações: chamar modelos por código, conectar dados e medir qualidade.',k:['Chamar a API de um modelo com Python (SDK, chave em variável de ambiente)','Mensagens, system prompt, streaming e parâmetros','Saídas estruturadas em JSON e validação','Tool use / function calling: o modelo chamando funções suas','Embeddings e busca vetorial','RAG: chunking, recuperação, reranking e citação de fontes','Evals, custo, latência e prompt caching'],r:[['Anthropic: cursos (API, tool use, RAG)','https://github.com/anthropics/courses'],['Documentação da API do Claude','https://docs.claude.com'],['DeepLearning.AI: cursos curtos','https://www.deeplearning.ai/short-courses/']],p:'Chatbot de perguntas frequentes com RAG sobre documentos de um cliente (serviços, preços, horários), respondendo sempre com a fonte.'},
+{s:'Agentes',t:'Arquitetura de agentes',lv:'Intermediário',wk:'6–7 semanas',m:[7,9],goal:'Projetar sistemas em que o modelo decide os próprios passos, e saber quando um fluxo simples resolve melhor.',k:['O que é um agente: o ciclo modelo → ferramenta → observação','Workflows x agentes: quando não usar um agente','Padrões: encadeamento, roteamento, paralelização, orquestrador-trabalhadores, avaliador-otimizador','MCP (Model Context Protocol): servidores, ferramentas e recursos','Memória, estado e gestão de contexto','Multiagentes e frameworks (Claude Agent SDK, LangGraph, OpenAI Agents SDK)','Segurança: prompt injection, permissões e humano no loop'],r:[['Anthropic: Building effective agents','https://www.anthropic.com/research/building-effective-agents'],['Model Context Protocol: documentação','https://modelcontextprotocol.io'],['LangChain Academy: LangGraph','https://academy.langchain.com']],p:'Agente com 2 ou 3 ferramentas, por exemplo no seu assistente financeiro: lê lançamentos, categoriza e escreve um resumo semanal.'}]},
+{id:'dados',name:'Dados',full:'Linha Dados',color:'var(--da)',hc:'var(--daH)',soft:'var(--daS)',intro:'De entender uma tabela até responder perguntas de negócio com SQL, Python e Power BI, terminando com IA aplicada à análise.',phases:[
+{s:'Base',t:'Fundamentos de dados',lv:'Básico',wk:'2–3 semanas',m:[1,1],goal:'Falar a língua dos dados: tipos, tabelas, relações e as estatísticas que aparecem em todo relatório.',k:['Tipos de dados: numérico, texto, data, booleano','Tabelas, linhas, colunas, chaves primárias e estrangeiras','Estruturado x não estruturado; CSV, Excel e JSON','Estatística descritiva: média, mediana, moda, desvio padrão, percentis','De pergunta de negócio a métrica (KPI)'],r:[['Kaggle Learn','https://www.kaggle.com/learn'],['Khan Academy: estatística e probabilidade','https://pt.khanacademy.org/math/statistics-probability']],p:'Planilha com dados seus (por exemplo, projetos e valores de clientes) e 5 KPIs calculados e explicados.'},
+{s:'SQL',t:'SQL',lv:'Básico → Intermediário',wk:'6 semanas',m:[2,3],goal:'Tirar qualquer resposta de um banco relacional sozinho, de um filtro simples até window functions.',k:['SELECT, WHERE, ORDER BY e LIMIT','Agregações: COUNT, SUM, AVG, GROUP BY e HAVING','JOINs: INNER e LEFT, e como cada um muda o resultado','CASE WHEN, funções de texto e de data','Subqueries e CTEs (WITH)','Window functions: ROW_NUMBER, RANK, LAG, soma acumulada','Modelagem básica e índices'],r:[['SQLBolt (exercícios no navegador)','https://sqlbolt.com'],['Mode: SQL Tutorial','https://mode.com/sql-tutorial'],['SQLZoo','https://sqlzoo.net']],p:'Banco SQLite ou PostgreSQL de vendas fictícias com 10 perguntas de negócio respondidas em SQL.'},
+{s:'Python',t:'Python para dados',lv:'Básico → Intermediário',wk:'7–8 semanas',m:[3,5],goal:'Limpar, transformar e visualizar dados com código, e ganhar a base que a Engenharia de IA exige.',k:['Ambiente: Google Colab ou Jupyter, e VS Code','Sintaxe: variáveis, tipos, listas, dicionários, laços e funções','Ler e escrever arquivos CSV, Excel e JSON','pandas: selecionar, filtrar, ordenar, groupby e merge','Limpeza: nulos, duplicados, tipos e datas','Visualização com matplotlib, seaborn ou plotly','Conectar Python a um banco SQL'],r:[['Tutorial oficial do Python (português)','https://docs.python.org/pt-br/3/tutorial/'],['pandas: 10 minutes to pandas','https://pandas.pydata.org/docs/user_guide/10min.html'],['Kaggle: Python e Pandas','https://www.kaggle.com/learn']],p:'Notebook de análise exploratória de um dataset do Kaggle, com 5 gráficos e conclusões escritas.'},
+{s:'Power BI',t:'Power BI',lv:'Básico → Intermediário',wk:'6 semanas',m:[5,7],goal:'Transformar dados em um painel que alguém de negócio entende em segundos.',k:['Interface: Power BI Desktop e o serviço online','Power Query: importar, limpar e transformar','Modelagem em estrela: fatos, dimensões e relacionamentos','DAX básico: coluna x medida, SUM, DIVIDE, CALCULATE','Contexto de filtro e inteligência de tempo (acumulado no ano, mês anterior)','Design de dashboard e storytelling com dados','Publicar e compartilhar relatórios'],r:[['Microsoft Learn: trilhas de Power BI','https://learn.microsoft.com/pt-br/training/powerplatform/power-bi'],['DAX Guide (referência de funções)','https://dax.guide']],p:'Dashboard de vendas com uma página executiva e uma de detalhes, publicado no serviço do Power BI.'},
+{s:'IA p/ dados',t:'IA para dados',lv:'Intermediário',wk:'4–5 semanas',m:[7,9],pre:'Funciona melhor depois de SQL e Python; conversa com a Engenharia de IA.',goal:'Usar IA para acelerar a análise sem perder o controle sobre os números.',k:['Usar LLMs para escrever, explicar e revisar SQL e código pandas','Análise de arquivos com IA: gerar hipóteses e conferir os números','Copilot e perguntas em linguagem natural no Power BI','Text-to-SQL: o modelo consultando seu banco com segurança','Machine learning básico com scikit-learn: regressão, classificação, treino e teste','Validar resultados: como a IA erra em contas e agregações'],r:[['Kaggle: Intro to Machine Learning','https://www.kaggle.com/learn'],['scikit-learn: tutoriais','https://scikit-learn.org/stable/tutorial/'],['DeepLearning.AI: cursos curtos','https://www.deeplearning.ai/short-courses/']],p:'Assistente que responde em português perguntas sobre o seu banco SQL e mostra a consulta que usou.'}]},
+{id:'eng',name:'Eng. IA',full:'Linha Engenharia de IA',color:'var(--en)',hc:'var(--enH)',soft:'var(--enS)',zero:1,intro:'Roadmap aberto de Felipe Bossolani para colocar sistemas de IA em produção, não só escrever prompt. São 11 etapas, do backend à arquitetura de produto. Use como aprofundamento: as etapas 00 a 05 reforçam a Linha IA; 06 a 10 vão além do intermediário.',credit:['felipebossolani/roadmap-engenharia-ia (CC BY 4.0)','https://github.com/felipebossolani/roadmap-engenharia-ia'],phases:[
+{s:'Backend',t:'Fundamentos de backend',lv:'Base',goal:'Feature de IA cai em produção pelos mesmos motivos que qualquer outra: timeout, fila entupida, banco lento. Antes do modelo, a base.',k:['HTTP e APIs','Bancos de dados','Filas e processamento assíncrono','Design de sistemas'],r:[['MDN: Visão geral do HTTP (PT)','https://developer.mozilla.org/pt-BR/docs/Web/HTTP'],['The System Design Primer','https://github.com/donnemartin/system-design-primer'],['Designing Data-Intensive Applications, de Martin Kleppmann','https://dataintensive.net/'],['Documentação do PostgreSQL','https://www.postgresql.org/docs/']]},
+{s:'LLM',t:'Fundamentos de LLM',lv:'Básico',goal:'Entender o que acontece entre o texto que entra e o token que sai.',k:['Transformers e atenção','Inferência e decodificação','Tokenização','Janela de contexto e limites'],r:[['The Illustrated Transformer, de Jay Alammar','https://jalammar.github.io/illustrated-transformer/'],['Attention Is All You Need, o artigo original','https://arxiv.org/abs/1706.03762'],["Let's build GPT, de Andrej Karpathy",'https://www.youtube.com/watch?v=kCc8FmEb1nY'],['Curso de LLM da Hugging Face','https://huggingface.co/learn/llm-course']]},
+{s:'Prompt',t:'Prompt e contexto',lv:'Básico → Intermediário',goal:'O que você coloca na janela decide o que sai dela.',k:['Prompt e aprendizado em contexto','Engenharia de contexto','Saída estruturada e schemas','Decodificação restrita'],r:[['Engenharia de prompt, documentação da Anthropic','https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview'],['Effective context engineering for AI agents, da Anthropic','https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents'],['Structured Outputs, documentação da OpenAI','https://developers.openai.com/api/docs/guides/structured-outputs'],['Outlines, biblioteca de decodificação restrita','https://github.com/dottxt-ai/outlines']]},
+{s:'Embeddings',t:'Representações',lv:'Intermediário',goal:'Como texto vira número, e como achar o vizinho mais parecido.',k:['Embeddings','Busca por similaridade','Bancos vetoriais','Recuperação híbrida'],r:[['What are embeddings, de Vicki Boykis','https://vickiboykis.com/what_are_embeddings/'],['Sentence Transformers','https://sbert.net/'],['pgvector: busca vetorial dentro do PostgreSQL','https://github.com/pgvector/pgvector'],['FAISS, da Meta','https://github.com/facebookresearch/faiss']]},
+{s:'RAG',t:'RAG',lv:'Intermediário',goal:'Buscar o trecho certo antes de pedir a resposta.',k:['Chunking','Busca híbrida','Reranking','Reescrita de consulta','GraphRAG'],r:[['Contextual Retrieval, da Anthropic','https://www.anthropic.com/news/contextual-retrieval'],['GraphRAG, da Microsoft','https://microsoft.github.io/graphrag/'],['Documentação do LlamaIndex','https://developers.llamaindex.ai/python/framework/'],['What we learned from a year of building with LLMs','https://applied-llms.org/']]},
+{s:'Agentes',t:'Ferramentas e agentes',lv:'Intermediário',goal:'Do modelo que responde ao sistema que age.',k:['Chamada de ferramentas','Workflows agênticos','Memória e estado do agente','MCP','A2A e interoperabilidade','Humano no loop'],r:[['Building effective agents, da Anthropic','https://www.anthropic.com/engineering/building-effective-agents'],['Model Context Protocol','https://modelcontextprotocol.io/'],['Agent2Agent Protocol','https://a2a-protocol.org/'],['AI Agents for Beginners, da Microsoft (PT)','https://github.com/microsoft/ai-agents-for-beginners'],['Agent Engineer, de Addy Osmani','https://addyosmani.com/agents/']]},
+{s:'Avaliação',t:'Avaliação',lv:'Intermediário',goal:'Sem eval, toda mudança é chute.',k:['Evals','Datasets de teste','Métricas em produção','Tracing e depuração'],r:[['Your AI product needs evals, de Hamel Husain','https://hamel.dev/blog/posts/evals/'],['Task-specific LLM evals, de Eugene Yan','https://eugeneyan.com/writing/evals/'],['Convenções de GenAI do OpenTelemetry','https://opentelemetry.io/docs/specs/semconv/gen-ai/']]},
+{s:'Segurança',t:'Segurança',lv:'Intermediário',goal:'Todo texto que entra no modelo pode ser uma instrução de quem ataca.',k:['Guardrails','Segurança de IA','Defesa contra prompt injection'],r:[['OWASP Top 10 para aplicações com LLM','https://genai.owasp.org/llm-top-10/'],['Prompt injection, por Simon Willison','https://simonwillison.net/tags/prompt-injection/'],['NeMo Guardrails, da NVIDIA','https://github.com/NVIDIA/NeMo-Guardrails']]},
+{s:'LLMOps',t:'LLMOps e serving',lv:'Avançado',goal:'Rodar barato, rápido e sem cair.',k:['Escolha e roteamento de modelo','Cache, latência e custo','vLLM e TGI','Quantização e batching','Ciclo de vida em produção'],r:[['Documentação do vLLM','https://docs.vllm.ai/'],['Text Generation Inference, da Hugging Face','https://huggingface.co/docs/text-generation-inference'],['Patterns for building LLM-based systems, de Eugene Yan','https://eugeneyan.com/writing/llm-patterns/'],['Prompt caching, documentação da Anthropic','https://platform.claude.com/docs/en/build-with-claude/prompt-caching']]},
+{s:'Fine-tuning',t:'Adaptação',lv:'Avançado',goal:'Quando o prompt não basta, mexer no modelo.',k:['Fine-tuning','PEFT','LoRA e QLoRA','Distilação'],r:[['Documentação do PEFT, da Hugging Face','https://huggingface.co/docs/peft'],['LoRA, o artigo original','https://arxiv.org/abs/2106.09685'],['QLoRA, o artigo original','https://arxiv.org/abs/2305.14314'],['Distilling the Knowledge in a Neural Network','https://arxiv.org/abs/1503.02531'],['Documentação do Unsloth','https://unsloth.ai/docs']]},
+{s:'Avançado',t:'Avançado',lv:'Avançado',goal:'Juntar tudo em um produto.',k:['IA multimodal','Grafos de conhecimento','Arquitetura de apps de IA','Integração com o produto'],r:[['Building a generative AI platform, de Chip Huyen','https://huyenchip.com/2024/07/25/genai-platform.html'],['AI Engineering, livro de Chip Huyen','https://www.oreilly.com/library/view/ai-engineering/9781098166298/'],['Visão, documentação da Anthropic','https://platform.claude.com/docs/en/build-with-claude/vision'],['GraphAcademy, cursos gratuitos de grafos da Neo4j','https://graphacademy.neo4j.com/']]}]},
+{id:'ms',name:'Agentes MS',full:'Curso de Agentes (Microsoft)',color:'var(--ms)',hc:'var(--msH)',soft:'var(--msS)',intro:'Curso gratuito AI Agents for Beginners, da Microsoft: 19 aulas práticas, com texto e notebooks em Python, tudo com tradução para o português. É a parte mão na massa da Linha IA: comece depois do Python e siga junto com Engenharia de IA e Agentes.',credit:['microsoft/ai-agents-for-beginners (licença MIT)','https://github.com/microsoft/ai-agents-for-beginners'],phases:[
+{s:'Começo',t:'Primeiros passos',lv:'Básico',m:[5,5],goal:'Preparar o ambiente e entender o que é um agente e quais frameworks existem.',pre:'O curso roda notebooks em Python. Os exemplos na nuvem pedem uma assinatura do Azure (conta pessoal serve); alguns aceitam outros provedores compatíveis com a API da OpenAI.',k:['Aula 00: configurar Python, o repositório e o Microsoft Foundry','Aula 01: o que são agentes de IA e casos de uso','Aula 02: explorar frameworks agênticos'],r:[['Aula 00: Configuração do curso (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/00-course-setup/README.md'],['Aula 01: Introdução a agentes (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/01-intro-to-ai-agents/README.md'],['Aula 02: Frameworks agênticos (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/02-explore-agentic-frameworks/README.md'],['Guia de estudo do curso (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/STUDY_GUIDE.md']],p:'Rodar os notebooks das aulas 00 a 02 e anotar o que cada parte do código faz.'},
+{s:'Padrões',t:'Padrões de design de agentes',lv:'Básico → Intermediário',m:[6,7],goal:'Os padrões que aparecem em quase todo agente: ferramentas, RAG, planejamento, vários agentes e autoavaliação.',k:['Aula 03: princípios de design agêntico','Aula 04: padrão de uso de ferramentas (tool use)','Aula 05: RAG agêntico','Aula 07: padrão de planejamento','Aula 08: padrão multiagente','Aula 09: metacognição (o agente avaliando o próprio raciocínio)'],r:[['Aula 03: Padrões de design (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/03-agentic-design-patterns/README.md'],['Aula 04: Uso de ferramentas (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/04-tool-use/README.md'],['Aula 05: RAG agêntico (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/05-agentic-rag/README.md'],['Aula 07: Planejamento (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/07-planning-design/README.md'],['Aula 08: Multiagentes (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/08-multi-agent/README.md'],['Aula 09: Metacognição (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/09-metacognition/README.md']],p:'Adaptar um agente do curso ao seu negócio: por exemplo, um agente que monta a proposta de um site a partir do briefing do cliente.'},
+{s:'Confiança',t:'Confiança, contexto e memória',lv:'Intermediário',m:[8,8],goal:'Fazer o agente ser confiável, conversar com outros sistemas e lembrar do que importa.',k:['Aula 06: construir agentes confiáveis','Aula 11: protocolos agênticos (MCP, A2A e NLWeb)','Aula 12: engenharia de contexto para agentes','Aula 13: gerenciar a memória do agente'],r:[['Aula 06: Agentes confiáveis (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/06-building-trustworthy-agents/README.md'],['Aula 11: Protocolos (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/11-agentic-protocols/README.md'],['Aula 12: Engenharia de contexto (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/12-context-engineering/README.md'],['Aula 13: Memória (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/13-agent-memory/README.md']]},
+{s:'Produção',t:'Agentes em produção',lv:'Intermediário → Avançado',m:[9,9],goal:'Levar um agente para o mundo real: observar, implantar, rodar localmente e proteger.',k:['Aula 10: agentes de IA em produção','Aula 14: explorar o Microsoft Agent Framework','Aula 15: agentes que usam o computador e o navegador (CUA)','Aula 16: implantar agentes escaláveis','Aula 17: criar agentes de IA locais','Aula 18: proteger agentes de IA'],r:[['Aula 10: Agentes em produção (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/10-ai-agents-production/README.md'],['Aula 14: Microsoft Agent Framework (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/14-microsoft-agent-framework/README.md'],['Aula 15: Agentes que usam o computador (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/15-browser-use/README.md'],['Aula 16: Implantação (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/16-deploying-scalable-agents/README.md'],['Aula 17: Agentes locais (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/17-creating-local-ai-agents/README.md'],['Aula 18: Segurança (PT-BR)','https://github.com/microsoft/ai-agents-for-beginners/blob/main/translations/pt-BR/18-securing-ai-agents/README.md']]}]}];
+const pad=n=>String(n).padStart(2,'0');const PH={};T.forEach(t=>t.phases.forEach((p,i)=>{p.id=t.id+(i+1);p.n=t.zero?pad(i):i+1;p.t0=t;PH[p.id]=p;p.k=p.k.map((x,j)=>({id:p.id+'-'+(j+1),x}))}));
+let S={};try{S=JSON.parse(document.getElementById('st').textContent)||{}}catch(e){}
+S.done=S.done||{};S.proj=S.proj||{};S.log=S.log||{};
+const $=id=>document.getElementById(id);
+const AULAS=['ia1','ia2','ia3','ia4','dados1','dados2','dados3','dados4','dados5','eng1','eng2','eng3','eng4','eng5','eng6','eng7','eng8','eng9','eng10','eng11'],AULAS_ART='https://claude.ai/artifact/VuLsg6obbcXxW4FP6RxBqN';
+const aulaLink=(id,cls)=>AULAS.includes(id)?`<a class="btn ${cls||'pri'}" href="${window.claude?AULAS_ART+'#'+id:'/aulas.html#'+id}"${window.claude?' target="_blank" rel="noopener"':''}>Abrir aula interativa</a>`:'';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=p=>p.k.filter(k=>S.done[k.id]).length;
+const full=p=>pc(p)===p.k.length;
+const tot=t=>t.phases.reduce((a,p)=>a+p.k.length,0);
+const dn=t=>t.phases.reduce((a,p)=>a+pc(p),0);
+const nextOf=t=>{for(const p of t.phases)for(const k of p.k)if(!S.done[k.id])return {p,k};return null};
+const status=p=>{if(full(p))return ['ok','Concluída'];const n=nextOf(p.t0);if(pc(p)||(n&&n.p===p))return ['go','Em andamento'];return ['','Não iniciada']};
+const wkKey=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+const fmt=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
+const weeks=n=>{const out=[],d=new Date();for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-7*i);out.push(wkKey(x))}return out};
+const VIEWS=[['geral','Visão geral'],['ia','Linha IA'],['dados','Linha Dados'],['eng','Eng. IA'],['ms','Agentes MS'],['plano','Plano']];
+let view='geral';
+function drawTop(){
+ const m=S.log[wkKey(new Date())]||0;
+ $('kpis').innerHTML=T.map(t=>`<div class="kpi" style="--c:${t.hc}"><b>${Math.round(dn(t)/tot(t)*100)}%</b><span>${t.name} · ${dn(t)}/${tot(t)} tópicos</span></div>`).join('')+`<div class="kpi" style="--c:#fff"><b>${fmt(m)}</b><span>nesta semana</span></div>`;
+ $('map').innerHTML=T.map(t=>{const n=t.phases.length,nx=nextOf(t);let w=0;t.phases.forEach((p,i)=>{if(full(p)&&i<n-1)w=(i+1)/(n-1)});
+  return `<div class="line ${n>6?'many':''}" style="--c:${t.hc}"><div class="ln">${t.name}</div><ol class="st" style="--w:${w}">${t.phases.map(p=>`<li><a href="#${p.id}" class="${nx&&nx.p===p?'cur':''}" aria-label="${esc(p.t)}: ${pc(p)} de ${p.k.length}"><i style="--p:${Math.round(pc(p)/p.k.length*100)}%"></i><small>${p.n}<span class="w">. ${esc(p.s)}</span></small></a></li>`).join('')}</ol></div>`}).join('');
+ $('tabs').innerHTML=VIEWS.map(([id,l])=>{const t=T.find(x=>x.id===id);return `<a href="#${id}" ${view===id?'aria-current="page"':''} ${t?`style="--c:${t.color}"`:''}>${t?'<span class="dot"></span>':''}${l}${t?`<em>${Math.round(dn(t)/tot(t)*100)}%</em>`:''}</a>`}).join('');
+}
+function drawGeral(){
+ $('cont').innerHTML=T.map(t=>{const n=nextOf(t);const st=`style="--c:${t.color};--s:${t.soft}"`;
+  if(!n)return `<div class="nx" ${st}><span class="lbl">${t.full}</span><p>Linha concluída. Hora de ir além do intermediário.</p></div>`;
+  return `<div class="nx" ${st}><span class="lbl">${t.full} · Fase ${n.p.n}: ${esc(n.p.t)}</span><p>${esc(n.k.x)}</p><div class="row"><button class="btn pri" data-do="${n.k.id}">Marcar como estudado</button><a class="btn" href="#${n.p.id}">Abrir fase</a>${aulaLink(n.p.id,'aula-b')}</div></div>`}).join('');
+ const k=wkKey(new Date()),m=S.log[k]||0,ws=weeks(8),mx=Math.max(420,...ws.map(w=>S.log[w]||0));
+ let streak=0;for(let i=ws.length-2;i>=0;i--){if((S.log[ws[i]]||0)>=300)streak++;else break}if(m>=300)streak++;
+ const msg=m>=420?'Meta máxima batida. Descanse também.':m>=300?'Meta da semana batida.':`Faltam ${fmt(300-m)} para a meta mínima.`;
+ $('week').innerHTML=`<div class="big">${fmt(m)}<small>${msg}</small></div><div class="meter" aria-hidden="true"><span style="width:${Math.min(100,m/420*100)}%"></span><i></i></div><div class="mk"><span>0</span><span>5h</span><span>7h</span></div>
+ <div class="row" style="margin-top:14px"><button class="btn" data-log="30">+30 min</button><button class="btn" data-log="60">+1 h</button><button class="btn" data-log="-30" ${m?'':'disabled'}>Desfazer 30 min</button></div>
+ <div class="hist" aria-label="Horas nas últimas 8 semanas">${ws.map(w=>{const v=S.log[w]||0;const [y,mo,d]=w.split('-');return `<div title="${fmt(v)}"><b class="${v>=300?'ok':w===k?'cur':''}" style="height:${v/mx*70}px"></b><small>${w===k?'hoje':d+'/'+mo}</small></div>`}).join('')}</div>
+ <p class="streak">${streak?`${streak} semana${streak>1?'s':''} seguida${streak>1?'s':''} na meta.`:'Bata 5 horas numa semana para começar uma sequência.'}</p>`;
+ $('allph').innerHTML=T.map(t=>`<div style="--c:${t.color};--s:${t.soft}"><p class="lbl" style="color:var(--c);margin:10px 0 0">${t.full}</p><ul class="phl">${t.phases.map(p=>{const [c,l]=status(p);return `<li><a href="#${p.id}"><span class="mini"><span style="width:${pc(p)/p.k.length*100}%"></span></span><span>${p.n}. ${esc(p.t)}</span><span class="chip ${c}">${l}</span></a></li>`}).join('')}</ul></div>`).join('');
+}
+function phaseHTML(t,p,open){const [c,l]=status(p);
+ return `<details class="ph" id="${p.id}" ${open?'open':''}><summary><span class="num ${c==='ok'?'ok':''}">${c==='ok'?'✓':p.n}</span><span><h3>${esc(p.t)}</h3><span class="meta">${esc(p.lv)}${p.wk?' · '+esc(p.wk):''}</span></span><span class="rt"><span class="chip ${c}" data-chip="${p.id}">${l}</span><span class="cnt" data-c="${p.id}">${pc(p)} de ${p.k.length}</span></span><span class="bar2"><span data-b="${p.id}" style="width:${pc(p)/p.k.length*100}%"></span></span></summary>
+ <div class="body"><p class="goal">${esc(p.goal)}</p>${AULAS.includes(p.id)?`<div class="aula">${aulaLink(p.id)}<span class="meta">Telas curtas, exemplos e prática. Continuar ou seta → para avançar.</span></div>`:''}${p.pre?`<p class="pre">${esc(p.pre)}</p>`:''}<div>${p.k.map(k=>`<label class="tk"><input type="checkbox" data-id="${k.id}" ${S.done[k.id]?'checked':''}><span>${esc(k.x)}</span></label>`).join('')}</div>
+ <div class="side"><h4>Onde estudar</h4><ul>${p.r.map(r=>`<li><a href="${r[1]}" target="_blank" rel="noopener">${esc(r[0])}</a></li>`).join('')}</ul>${p.p?`<h4>Miniprojeto da fase</h4><div class="proj"><p>${esc(p.p)}</p><label class="pj"><input type="checkbox" data-pj="${p.id}" ${S.proj[p.id]?'checked':''}>Projeto entregue</label></div>`:''}</div></div></details>`}
+function drawTrack(t,openId){
+ const nx=nextOf(t),hide=$('v-'+t.id).classList.contains('hide');
+ $('v-'+t.id).innerHTML=`<div class="thead" style="--c:${t.color}"><div><h2>${t.full}</h2><p>${esc(t.intro)}</p>${t.credit?`<p class="credit">Fonte: <a href="${t.credit[1]}" target="_blank" rel="noopener">${esc(t.credit[0])}</a></p>`:''}</div><button class="btn" data-hide="${t.id}" aria-pressed="${hide}">${hide?'Mostrar concluídos':'Ocultar concluídos'}</button></div><div style="--c:${t.color};--s:${t.soft}">${t.phases.map(p=>phaseHTML(t,p,openId?openId.includes(p.id):nx&&nx.p===p)).join('')}</div>`;
+}
+function drawPlano(){
+ let h='<div class="h" style="text-align:left">Fase</div>'+[1,2,3,4,5,6,7,8,9].map(m=>`<div class="h">Mês ${m}</div>`).join('');
+ T.forEach(t=>t.phases.forEach(p=>{if(!p.m)return;h+=`<div class="n" style="color:${t.color}" title="${esc(p.t)}">${t.name} ${p.n} · ${esc(p.s)}</div>`;
+  for(let m=1;m<=9;m++){h+=`<div class="c">${m===p.m[0]?`<span class="bar ${full(p)?'done':''}" style="--c:${t.color};left:4px;width:calc(${p.m[1]-p.m[0]+1}00% - 8px + ${p.m[1]-p.m[0]}px)"></span>`:''}</div>`}}));
+ $('gantt').innerHTML=h;
+}
+function openIds(){return [...document.querySelectorAll('.ph[open]')].map(d=>d.id)}
+function refresh(){
+ drawTop();drawGeral();drawPlano();
+ T.forEach(t=>t.phases.forEach(p=>{const [c,l]=status(p);const q=s=>document.querySelector(s);
+  const cn=q(`[data-c="${p.id}"]`);if(cn)cn.textContent=pc(p)+' de '+p.k.length;
+  const b=q(`[data-b="${p.id}"]`);if(b)b.style.width=pc(p)/p.k.length*100+'%';
+  const ch=q(`[data-chip="${p.id}"]`);if(ch){ch.className='chip '+c;ch.textContent=l}
+  const nm=q(`#${p.id} .num`);if(nm){nm.className='num '+(c==='ok'?'ok':'');nm.textContent=c==='ok'?'✓':p.n}}));
+}
+function show(v,ph){
+ view=v;VIEWS.forEach(([id])=>$('v-'+id).classList.toggle('on',id===v));drawTop();
+ if(ph){const d=$(ph);if(d){d.open=true;requestAnimationFrame(()=>d.scrollIntoView({block:'start'}))}}
+ else scrollTo({top:0});
+}
+function route(){const h=location.hash.slice(1);
+ if(PH[h])show(PH[h].t0.id,h);else if(VIEWS.some(v=>v[0]===h))show(h);else show('geral')}
+let tt;function toast(msg,btn,fn){$('tmsg').textContent=msg;const b=$('tbtn');b.hidden=!btn;b.textContent=btn||'';b.onclick=()=>{fn&&fn();$('toast').classList.remove('on')};$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),btn?7000:3500)}
+const save=$('save');let art=null,timer=null,mode='wait';
+function local(){try{localStorage.setItem('roadmap-state',JSON.stringify(S))}catch(e){}}
+function build(){const c=pristine.cloneNode(true);c.removeAttribute('data-theme');c.querySelectorAll('script:not([data-k])').forEach(s=>s.remove());c.querySelector('#st').textContent=JSON.stringify(S).replace(/</g,'\\u003c');return '<!DOCTYPE html>\n'+c.outerHTML}
+function queue(){
+ S.updated=new Date().toLocaleString('pt-BR');local();
+ if(!art){save.textContent=mode==='local'?'Salvo neste navegador':'Salvando…';return}
+ save.textContent='Salvando…';clearTimeout(timer);
+ timer=setTimeout(async()=>{try{sessionStorage.setItem('rs',JSON.stringify({y:scrollY,open:openIds(),h:location.hash}))}catch(e){}
+  try{await art.publish(build());save.textContent='Salvo'}catch(e){const m=String(e&&(e.code||e.message)||e);
+   if(/not_granted|not_writer/.test(m)){art=null;mode='local';save.textContent='Somente leitura: salvo neste navegador'}
+   else if(!/conflict/.test(m)){save.textContent='Não salvou';toast('Não foi possível salvar agora. Tente marcar de novo em instantes.')}}},1800);
+}
+function setTopic(id,v){const p=PH[id.split('-')[0]],was=full(p);if(v)S.done[id]=true;else delete S.done[id];
+ const cb=document.querySelector(`[data-id="${id}"]`);if(cb)cb.checked=v;
+ refresh();queue();if(!was&&full(p))toast(`Fase concluída: ${p.t}. Agora feche com o miniprojeto.`)}
+document.addEventListener('change',e=>{const d=e.target.dataset||{};
+ if(d.id)setTopic(d.id,e.target.checked);
+ else if(d.pj){if(e.target.checked){S.proj[d.pj]=true;toast('Projeto entregue. Guarde no portfólio.')}else delete S.proj[d.pj];queue()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.do){setTopic(d.do,true);toast('Marcado. Próximo tópico na fila.','Desfazer',()=>setTopic(d.do,false))}
+ else if(d.log){const k=wkKey(new Date());S.log[k]=Math.max(0,(S.log[k]||0)+ +d.log);if(!S.log[k])delete S.log[k];refresh();queue()}
+ else if(d.hide){const v=$('v-'+d.hide);v.classList.toggle('hide');const on=v.classList.contains('hide');b.setAttribute('aria-pressed',on);b.textContent=on?'Mostrar concluídos':'Ocultar concluídos';try{localStorage.setItem('hide-'+d.hide,on?'1':'')}catch(e){}}
+});
+$('reset').addEventListener('click',()=>{const bk={done:{...S.done},proj:{...S.proj}};S.done={};S.proj={};T.forEach(t=>drawTrack(t));refresh();queue();
+ toast('Progresso zerado.','Desfazer',()=>{S.done=bk.done;S.proj=bk.proj;T.forEach(t=>drawTrack(t));refresh();queue()})});
+T.forEach(t=>{try{if(localStorage.getItem('hide-'+t.id)==='1')$('v-'+t.id).classList.add('hide')}catch(e){}});
+let rs=null;try{rs=JSON.parse(sessionStorage.getItem('rs')||'null');sessionStorage.removeItem('rs')}catch(e){}
+T.forEach(t=>drawTrack(t,rs&&rs.open));refresh();
+if(rs){const h=(rs.h||'').slice(1);const v=PH[h]?PH[h].t0.id:(VIEWS.some(x=>x[0]===h)?h:'geral');view=v;VIEWS.forEach(([id])=>$('v-'+id).classList.toggle('on',id===v));drawTop();requestAnimationFrame(()=>scrollTo(0,rs.y||0))}else route();
+addEventListener('hashchange',route);
+if(S.updated)save.textContent='Atualizado em '+S.updated.slice(0,10);
+const use=window.claude&&window.claude.use;
+(use?window.claude.use('artifact'):Promise.resolve(null)).then(a=>{
+ if(a){art=a;mode='art';return}
+ mode='local';
+ try{const l=JSON.parse(localStorage.getItem('roadmap-state')||'null');if(l&&l.done){S.done={...l.done,...S.done};S.proj={...(l.proj||{}),...S.proj};S.log={...(l.log||{}),...S.log};T.forEach(t=>drawTrack(t));refresh()}}catch(e){}
+ save.textContent='Salvo neste navegador';
+}).catch(()=>{mode='local'});
+}
+</script>
+</body>
+</html>
