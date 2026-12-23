@@ -4,12 +4,13 @@
 (function(){
 'use strict';
 const PAINEL_ARTIFACT='https://claude.ai/artifact/TbdhLAmx6pT4ko1jqWBmR3';
-const COLORS={ia:['light-dark(#d4452f,#ff7a64)','light-dark(#fde9e5,#3a1b16)','Linha IA'],dados:['light-dark(#1d7a3f,#9fdc6a)','light-dark(#e3f3e6,#1a2c15)','Linha Dados'],eng:['light-dark(#1f5fa8,#8cc8ff)','light-dark(#e6effa,#16223a)','Linha Engenharia de IA'],ms:['light-dark(#9a6200,#ffc857)','light-dark(#fdf1d8,#2e2410)','Curso de Agentes (Microsoft)']};
+const COLORS={ia:['light-dark(#d4452f,#ff7a64)','light-dark(#fde9e5,#3a1b16)','Linha IA'],dados:['light-dark(#1d7a3f,#9fdc6a)','light-dark(#e3f3e6,#1a2c15)','Linha Dados'],eng:['light-dark(#1f5fa8,#8cc8ff)','light-dark(#e6effa,#16223a)','Linha Engenharia de IA'],ms:['light-dark(#9a6200,#ffc857)','light-dark(#fdf1d8,#2e2410)','Curso de Agentes (Microsoft)'],ux:['light-dark(#6a46c9,#b8a4ff)','light-dark(#efeafd,#221a3a)','Curso de UX/UI']};
 /* catálogo: ordem do plano; ready = aula pronta */
 const CAT=[
  ['ia1','ia','Fundamentos de IA e LLMs',1],['ia2','ia','Engenharia de prompt',1],['dados1','dados','Fundamentos de dados',1],['dados2','dados','SQL',1],
  ['dados3','dados','Python para dados',1],['ia3','ia','Engenharia de IA',1],['dados4','dados','Power BI',1],['ia4','ia','Arquitetura de agentes',1],['dados5','dados','IA para dados',1],
- ['eng1','eng','00 · Fundamentos de backend',1],['eng2','eng','01 · Fundamentos de LLM',1],['eng3','eng','02 · Prompt e contexto',1],['eng4','eng','03 · Representações',1],['eng5','eng','04 · RAG',1],['eng6','eng','05 · Ferramentas e agentes',1],['eng7','eng','06 · Avaliação',1],['eng8','eng','07 · Segurança',1],['eng9','eng','08 · LLMOps e serving',1],['eng10','eng','09 · Adaptação',1],['eng11','eng','10 · Avançado',1]
+ ['eng1','eng','00 · Fundamentos de backend',1],['eng2','eng','01 · Fundamentos de LLM',1],['eng3','eng','02 · Prompt e contexto',1],['eng4','eng','03 · Representações',1],['eng5','eng','04 · RAG',1],['eng6','eng','05 · Ferramentas e agentes',1],['eng7','eng','06 · Avaliação',1],['eng8','eng','07 · Segurança',1],['eng9','eng','08 · LLMOps e serving',1],['eng10','eng','09 · Adaptação',1],['eng11','eng','10 · Avançado',1],
+ ['ux1','ux','UX/UI 1 · O que é UX e o que é UI',1],['ux2','ux','UX/UI 2 · Pesquisa com usuários',1],['ux3','ux','UX/UI 3 · Arquitetura da informação e wireframes',1],['ux4','ux','UX/UI 4 · Design de interface',1],['ux5','ux','UX/UI 5 · Protótipo, teste e design system',1]
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const painelHref=()=>/\/aulas(\/|\.html)/.test(location.pathname)?'/':PAINEL_ARTIFACT;
@@ -41,6 +42,11 @@ const K={esc,
  softmax(logits,T){const m=Math.max(...logits);const e=logits.map(l=>Math.exp((l-m)/T));const s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s)},
  icon(n){const P={chat:'M4 5h16v10H9l-5 4z',img:'M4 5h16v14H4zM7 15l3-4 3 3 2-2 3 4',mic:'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3',file:'M6 3h8l4 4v14H6zM14 3v4h4',lock:'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',check:'M5 12l4 4 10-10',box:'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',db:'M5 6c0-2 14-2 14 0v12c0 2-14 2-14 0zM5 6c0 2 14 2 14 0M5 12c0 2 14 2 14 0',bolt:'M13 3L5 14h6l-1 7 8-11h-6z',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6',globe:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'};return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]||P.box}"/></svg>`}
 };
+/* mocks de tela: celular e caixas de wireframe */
+K.box=(h,o={})=>`<div style="height:${h}px;border-radius:${o.r||8}px;background:${o.c||'var(--rule)'}${o.w?';width:'+o.w:''}${o.s?';'+o.s:''}"></div>`;
+K.tx=(t,o={})=>`<div style="font-size:${o.fs||14}px;font-weight:${o.fw||400};line-height:1.35;color:${o.c||'inherit'}${o.s?';'+o.s:''}">${t}</div>`;
+K.btn=(t,o={})=>`<div style="min-height:${o.h||44}px;display:grid;place-items:center;border-radius:${o.r||12}px;font-weight:700;font-size:15px;background:${o.bg||'var(--c)'};color:${o.fg||'light-dark(#fff,#0b100e)'}${o.s?';'+o.s:''}">${t}</div>`;
+K.phone=(inner,o={})=>`<div class="pane${o.hi?' hi':''}${o.n?' new':''}" style="width:min(${o.w||260}px,100%);border-radius:28px;padding:32px 14px 16px">${K.sim(o.tag||'simulação')}<div style="display:grid;gap:${o.gap||8}px">${inner}</div></div>`;
 /* ---------- player ---------- */
 function run(L){
  const col=COLORS[L.line]||COLORS.ia;

@@ -225,7 +225,7 @@ const pad=n=>String(n).padStart(2,'0');const PH={};T.forEach(t=>t.phases.forEach
 let S={};try{S=JSON.parse(document.getElementById('st').textContent)||{}}catch(e){}
 S.done=S.done||{};S.proj=S.proj||{};S.log=S.log||{};
 const $=id=>document.getElementById(id);
-const AULAS=['ia1','ia2','ia3','ia4','dados1','dados2','dados3','dados4','dados5','eng1','eng2','eng3','eng4','eng5','eng6','eng7','eng8','eng9','eng10','eng11'],AULAS_ART='https://claude.ai/artifact/VuLsg6obbcXxW4FP6RxBqN';
+const AULAS=['ia1','ia2','ia3','ia4','dados1','dados2','dados3','dados4','dados5','eng1','eng2','eng3','eng4','eng5','eng6','eng7','eng8','eng9','eng10','eng11','ux1','ux2','ux3','ux4','ux5'],AULAS_ART='https://claude.ai/artifact/VuLsg6obbcXxW4FP6RxBqN';
 const aulaLink=(id,cls)=>AULAS.includes(id)?`<a class="btn ${cls||'pri'}" href="${window.claude?AULAS_ART+'#'+id:'/aulas.html#'+id}"${window.claude?' target="_blank" rel="noopener"':''}>Abrir aula interativa</a>`:'';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pc=p=>p.k.filter(k=>S.done[k.id]).length;
